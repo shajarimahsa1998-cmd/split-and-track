@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Split &amp; Track | Smart Expense &amp; Split Manager</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="brand">
+        <span class="brand-badge">⚡</span>
+        <h1>Split &amp; Track</h1>
+      </div>
+      <button id="clearAllBtn" type="button" class="btn btn-outline" title="Reset all data">Reset Data</button>
+    </div>
+  </header>
+
+  <main class="main-container">
+
+    <!-- KPI Summary Grid -->
+    <section class="summary-grid">
+      <div class="card kpi-card">
+        <span class="kpi-label">Total Outflow</span>
+        <h2 id="totalOutflow" class="kpi-value">€0.00</h2>
+        <span class="kpi-subtext">Combined recorded expenses</span>
+      </div>
+
+      <div class="card kpi-card">
+        <span class="kpi-label">Your Net Position</span>
+        <h2 id="youNetBalance" class="kpi-value balance-zero">€0.00</h2>
+        <span id="youNetSubtext" class="kpi-subtext">Settled up</span>
+      </div>
+
+      <div class="card kpi-card">
+        <span class="kpi-label">Active Members</span>
+        <h2 id="memberCount" class="kpi-value">2</h2>
+        <span class="kpi-subtext">People in this group</span>
+      </div>
+    </section>
+
+    <!-- Group Members & Live Net Balances -->
+    <section class="card balances-panel">
+      <div class="panel-header panel-header-flex">
+        <div>
+          <h3>Group Members &amp; Net Balances</h3>
+          <p>Positive means owed to that member; negative means owed by that member.</p>
+        </div>
+        <form id="addMemberForm" class="inline-member-form">
+          <input type="text" id="memberNameInput" placeholder="Add member name..." maxlength="30" />
+          <button type="submit" class="btn btn-secondary">Add Member</button>
+        </form>
+      </div>
+      <div id="balancesGrid" class="balances-grid"></div>
+    </section>
+
+    <!-- Suggested 1-Click Settlements -->
+    <section class="card balances-panel">
+      <div class="panel-header">
+        <h3>Suggested Settlements</h3>
+        <p>Simplified repayments to bring everyone back to €0.00.</p>
+      </div>
+      <div id="suggestionsList" class="suggestions-grid"></div>
+    </section>
+
+    <!-- Monthly Category Budgets & Visual Breakdown -->
+    <section class="card analytics-panel">
+      <div class="panel-header panel-header-flex">
+        <div>
+          <h3>Monthly Budgets &amp; Category Breakdown</h3>
+          <p>Set monthly limits per category and compare spending share.</p>
+        </div>
+
+        <form id="budgetForm" class="inline-budget-form">
+          <input type="month" id="budgetMonthInput" aria-label="Budget month" />
+          <select id="budgetCategoryInput" aria-label="Budget category">
+            <option value="Food & Drinks">Food &amp; Drinks</option>
+            <option value="Home & Utilities">Home &amp; Utilities</option>
+            <option value="Transport">Transport</option>
+            <option value="Entertainment">Entertainment</option>
+            <option value="Other">Other</option>
+          </select>
+          <input
+            type="number"
+            id="budgetLimitInput"
+            placeholder="Limit (€)"
+            step="0.01"
+            min="0"
+          />
+          <button type="submit" class="btn btn-secondary">Save Budget</button>
+        </form>
+      </div>
+
+      <div class="analytics-grid">
+        <div>
+          <h4 class="sub-heading">Budget Progress</h4>
+          <div id="budgetProgressList" class="budget-list"></div>
+        </div>
+        <div>
+          <h4 class="sub-heading">Spending by Category</h4>
+          <div id="categoryBreakdownList" class="breakdown-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Two-Column Workspace -->
+    <section class="workspace-grid">
+
+      <!-- Left Column: Add Expense + Settle Up -->
+      <div class="left-stack">
+
+        <div class="card form-panel">
+          <div class="panel-header">
+            <h3>Add New Expense</h3>
+            <p>Split equally, by exact euro amount, or by percentage.</p>
+          </div>
+
+          <form id="expenseForm" novalidate>
+            <div class="form-group">
+              <label for="descInput">Description</label>
+              <input type="text" id="descInput" placeholder="e.g. Supermarket, Dinner, Fiber bill" required />
+              <small class="error-msg" id="descError"></small>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="amountInput">Amount (€)</label>
+                <input type="number" id="amountInput" placeholder="0.00" step="0.01" min="0.01" required />
+                <small class="error-msg" id="amountError"></small>
+              </div>
+
+              <div class="form-group">
+                <label for="categoryInput">Category</label>
+                <select id="categoryInput">
+                  <option value="Food & Drinks">Food &amp; Drinks</option>
+                  <option value="Home & Utilities">Home &amp; Utilities</option>
+                  <option value="Transport">Transport</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="paidByInput">Paid By</label>
+                <select id="paidByInput"></select>
+              </div>
+
+              <div class="form-group">
+                <label for="splitTypeInput">Split Type</label>
+                <select id="splitTypeInput">
+                  <option value="equal">Equal Split</option>
+                  <option value="exact">Custom € Amounts</option>
+                  <option value="percent">Percentage (%)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Participants Included</label>
+              <div id="participantsContainer" class="participants-box"></div>
+            </div>
+
+            <div id="customSplitContainer" class="custom-split-box hidden"></div>
+            <small class="error-msg" id="splitError"></small>
+
+            <div class="form-group">
+              <label for="dateInput">Date</label>
+              <input type="date" id="dateInput" required />
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Add Expense</button>
+          </form>
+        </div>
+
+        <div class="card form-panel">
+          <div class="panel-header">
+            <h3>Record Settlement</h3>
+            <p>Log a repayment between group members.</p>
+          </div>
+
+          <form id="settlementForm" novalidate>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="settleFromInput">From (Payer)</label>
+                <select id="settleFromInput"></select>
+              </div>
+              <div class="form-group">
+                <label for="settleToInput">To (Receiver)</label>
+                <select id="settleToInput"></select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="settleAmountInput">Amount (€)</label>
+                <input type="number" id="settleAmountInput" placeholder="0.00" step="0.01" min="0.01" />
+              </div>
+              <div class="form-group">
+                <label for="settleDateInput">Date</label>
+                <input type="date" id="settleDateInput" />
+              </div>
+            </div>
+
+            <small class="error-msg" id="settleError"></small>
+            <button type="submit" class="btn btn-secondary btn-block">Record Payment</button>
+          </form>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Activity History -->
+      <div class="card table-panel">
+        <div class="panel-header panel-header-flex">
+          <div>
+            <h3>Activity &amp; Settlements</h3>
+            <p>Expenses and recorded repayments.</p>
+          </div>
+
+          <div class="filter-controls">
+            <input
+              type="search"
+              id="searchActivityInput"
+              class="search-input"
+              placeholder="Search description or person..."
+              aria-label="Search activity"
+            />
+            <select id="filterCategory" class="filter-select" aria-label="Filter by category">
+              <option value="All">All Categories</option>
+              <option value="Food & Drinks">Food &amp; Drinks</option>
+              <option value="Home & Utilities">Home &amp; Utilities</option>
+              <option value="Transport">Transport</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Other">Other</option>
+            </select>
+            <select id="sortActivitySelect" class="filter-select" aria-label="Sort activity">
+              <option value="date-desc">Newest First</option>
+              <option value="date-asc">Oldest First</option>
+              <option value="amount-desc">Highest Amount</option>
+              <option value="amount-asc">Lowest Amount</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="undoBanner" class="undo-banner hidden" role="status">
+          <span id="undoMessage">Item deleted.</span>
+          <button type="button" id="undoDeleteBtn" class="btn btn-secondary btn-sm">Undo</button>
+        </div>
+
+        <div id="expenseList" class="expense-list"></div>
+
+        <div id="emptyState" class="empty-state">
+          <div class="empty-icon">💸</div>
+          <p class="empty-title">No activity recorded yet</p>
+          <p class="empty-subtitle">Add an expense or a settlement payment to get started.</p>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
